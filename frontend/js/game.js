@@ -37,7 +37,8 @@ class GameEngine {
             unlockedSkins: [SkinType.DEFAULT],
             lastLoginDate: null,
             loginStreak: 0,
-            dailyRewardClaimed: false
+            dailyRewardClaimed: false,
+            achievements: {}     // { achievementId: unlockTimestamp }
         };
         
         // 当前选中的道具
@@ -102,7 +103,8 @@ class GameEngine {
                     unlockedSkins: data.unlockedSkins || [SkinType.DEFAULT],
                     lastLoginDate: data.lastLoginDate || null,
                     loginStreak: data.loginStreak || 0,
-                    dailyRewardClaimed: data.dailyRewardClaimed || false
+                    dailyRewardClaimed: data.dailyRewardClaimed || false,
+                    achievements: data.achievements || {}
                 };
                 
                 // 同步道具到当前游戏
@@ -188,6 +190,8 @@ class GameEngine {
         
         eventBus.emit(GameEvents.DAILY_REWARD_CLAIM, { day, reward });
         eventBus.emit(GameEvents.ITEM_UPDATE, this.items);
+        
+        this.checkCumulativeAchievements();
         
         return {
             success: true,
@@ -340,6 +344,7 @@ class GameEngine {
         this.score = 0;
         this.movesLeft = levelData.maxMoves;
         this.combo = 0;
+        this.maxComboInLevel = 0;
         this.activeItem = null;
         this.forceSwapFirst = null;
         
@@ -627,6 +632,12 @@ class GameEngine {
     // 处理匹配
     async processMatches(matches) {
         this.combo++;
+        if (this.combo > (this.maxComboInLevel || 0)) {
+            this.maxComboInLevel = this.combo;
+        }
+        if (this.maxComboInLevel >= 5) {
+            this.unlockAchievement('COMBO_MASTER');
+        }
         
         // 计算分数
         let matchScore = 0;
@@ -681,6 +692,9 @@ class GameEngine {
             for (const pos of match.blocks) {
                 const block = boardManager.grid[pos.row][pos.col];
                 if (block && block.special !== SpecialType.NONE) {
+                    if (block.special === SpecialType.MAGIC_CORE) {
+                        this.unlockAchievement('SPECIAL_TRIGGER');
+                    }
                     const affected = await boardManager.triggerSpecial(pos.row, pos.col);
                     if (affected.length > 0) {
                         await this.processMatches([{ blocks: affected, direction: 'special' }]);
@@ -852,6 +866,13 @@ class GameEngine {
             unlockedSkins
         });
         
+        // 成就触发
+        this.unlockAchievement('FIRST_WIN');
+        if (stars >= 3) {
+            this.unlockAchievement('THREE_STAR');
+        }
+        this.checkCumulativeAchievements();
+        
         // 显示结果
         setTimeout(() => {
             uiManager.showResultModal(true, this.score, stars, earnedPoints, unlockedSkins);
@@ -910,6 +931,7 @@ class GameEngine {
         this.items[ItemType.QUANTUM_SHUFFLE]--;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        this.unlockAchievement('ITEM_USER');
         
         boardManager.shuffleBoard();
         uiManager.showToast('棋盘已重排！', 'success');
@@ -940,6 +962,7 @@ class GameEngine {
         this.activeItem = null;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        this.unlockAchievement('ITEM_USER');
         
         // 消除方块或障碍
         if (block.obstacle) {
@@ -990,6 +1013,7 @@ class GameEngine {
         this.items[ItemType.FORCE_SWAP]--;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        this.unlockAchievement('ITEM_USER');
         
         this.status = GameStatus.ANIMATING;
         await boardManager.swap(pos1, pos2);
@@ -1083,6 +1107,72 @@ class GameEngine {
         this.canvas.removeEventListener('mousemove', this.handleMouseMove);
         this.canvas.removeEventListener('mouseup', this.handleMouseUp);
         this.canvas.removeEventListener('touchstart', this.handleTouch);
+    }
+    
+    // ===== 成就系统 =====
+    
+    // 解锁成就
+    unlockAchievement(achievementId) {
+        if (!AchievementConfig[achievementId]) return false;
+        if (this.playerProgress.achievements[achievementId]) return false; // 已解锁
+        
+        const timestamp = Date.now();
+        this.playerProgress.achievements[achievementId] = timestamp;
+        this.saveProgress();
+        
+        const config = AchievementConfig[achievementId];
+        eventBus.emit(GameEvents.ACHIEVEMENT_UNLOCK, {
+            id: achievementId,
+            name: config.name,
+            description: config.description,
+            icon: config.icon,
+            timestamp
+        });
+        
+        return true;
+    }
+    
+    // 获取所有成就及解锁状态
+    getAllAchievements() {
+        const list = [];
+        for (const [id, config] of Object.entries(AchievementConfig)) {
+            const unlockedAt = this.playerProgress.achievements[id] || null;
+            list.push({
+                id,
+                name: config.name,
+                description: config.description,
+                icon: config.icon,
+                isUnlocked: !!unlockedAt,
+                unlockedAt
+            });
+        }
+        return list;
+    }
+    
+    // 检查累计型成就（在适当时机调用）
+    checkCumulativeAchievements() {
+        // 累计星数
+        if (this.playerProgress.totalStars >= 10) {
+            this.unlockAchievement('STAR_COLLECTOR');
+        }
+        // 累计积分
+        if ((this.playerProgress.points || 0) >= 500) {
+            this.unlockAchievement('POINT_TYCOON');
+        }
+        // 全部关卡通关
+        const completedCount = Object.keys(this.playerProgress.completedLevels).length;
+        if (completedCount >= 10) {
+            this.unlockAchievement('ALL_LEVELS');
+        }
+        // 连续登录7天
+        if ((this.playerProgress.loginStreak || 0) >= 7) {
+            this.unlockAchievement('DAILY_LOGIN_7');
+        }
+        // 解锁过任意非默认皮肤
+        const nonDefaultSkins = (this.playerProgress.unlockedSkins || []).filter(s => s !== SkinType.DEFAULT);
+        if (nonDefaultSkins.length > 0) {
+            this.unlockAchievement('SKIN_UNLOCKED');
+        }
     }
 }
 

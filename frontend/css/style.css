@@ -1303,4 +1303,186 @@ body {
     .item-desc {
         order: 2;
     }
+    
+    .achievements-list {
+        grid-template-columns: 1fr;
+    }
+    
+    .achievement-banner {
+        min-width: 88vw;
+        max-width: 92vw;
+    }
+}
+
+/* ===== 成就系统 ===== */
+.achievements-summary {
+    color: var(--gray-200);
+    text-align: center;
+    margin-bottom: var(--spacing-4);
+    font-size: var(--text-base);
+}
+
+.achievements-summary .ach-count {
+    color: var(--color-neon-green);
+    font-weight: var(--font-bold);
+    font-size: var(--text-lg);
+}
+
+.achievements-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-3);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-right: var(--spacing-2);
+}
+
+.achievement-card {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    padding: var(--spacing-3) var(--spacing-4);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    position: relative;
+    transition: all var(--duration-normal) var(--ease-out);
+}
+
+.achievement-card.unlocked {
+    border-color: var(--color-neon-green);
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.25);
+}
+
+.achievement-card.locked {
+    opacity: 0.6;
+    filter: grayscale(0.6);
+}
+
+.achievement-card .ach-icon {
+    font-size: 32px;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 240, 255, 0.08);
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+.achievement-card .ach-info {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.achievement-card .ach-name {
+    color: var(--gray-100);
+    font-weight: var(--font-semibold);
+    font-size: var(--text-base);
+    margin-bottom: 2px;
+}
+
+.achievement-card .ach-desc {
+    color: var(--gray-400);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+}
+
+.achievement-card .ach-time {
+    color: var(--color-neon-blue);
+    font-size: var(--text-xs);
+    margin-top: 4px;
+}
+
+.achievement-card .ach-time.ach-locked-text {
+    color: var(--gray-500);
+}
+
+.achievement-card .ach-badge {
+    color: var(--color-neon-green);
+    font-size: var(--text-xl);
+    font-weight: var(--font-bold);
+    flex-shrink: 0;
+}
+
+.achievement-card .ach-badge.locked {
+    color: var(--gray-500);
+}
+
+/* 成就解锁横幅 */
+.achievement-banner {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translate(-50%, -120%);
+    z-index: 250;
+    min-width: 320px;
+    max-width: 90vw;
+    padding: var(--spacing-3) var(--spacing-5);
+    background: linear-gradient(135deg, rgba(15, 17, 24, 0.95), rgba(0, 50, 80, 0.9));
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-neon-green);
+    border-radius: var(--radius-xl);
+    box-shadow: 0 0 24px rgba(0, 255, 136, 0.5), 0 4px 20px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.4s var(--ease-bounce), opacity 0.3s var(--ease-out);
+}
+
+.achievement-banner.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+.achievement-banner .ach-banner-icon {
+    font-size: 36px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 255, 136, 0.15);
+    border: 1px solid var(--color-neon-green);
+    border-radius: 50%;
+    flex-shrink: 0;
+    animation: achIconPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes achIconPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(0, 255, 136, 0.5); }
+    50% { box-shadow: 0 0 18px rgba(0, 255, 136, 0.9); }
+}
+
+.achievement-banner .ach-banner-text {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.achievement-banner .ach-banner-title {
+    color: var(--color-neon-green);
+    font-size: var(--text-xs);
+    font-weight: var(--font-semibold);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+}
+
+.achievement-banner .ach-banner-name {
+    color: var(--gray-100);
+    font-size: var(--text-lg);
+    font-weight: var(--font-bold);
+    font-family: var(--font-display);
+}
+
+.achievement-banner .ach-banner-desc {
+    color: var(--gray-400);
+    font-size: var(--text-xs);
+    margin-top: 2px;
 }

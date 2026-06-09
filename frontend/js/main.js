@@ -50,6 +50,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 更新积分显示
         uiManager.updatePointsDisplay();
         
+        // 检查累计型成就（基于已加载的进度）
+        gameEngine.checkCumulativeAchievements();
+        
         // 检查并显示每日登录奖励
         uiManager.checkAndShowDailyReward();
         

@@ -242,6 +242,70 @@ const RewardConfig = {
     }
 };
 
+// 成就配置
+const AchievementConfig = {
+    FIRST_WIN: {
+        id: 'FIRST_WIN',
+        name: '新手上路',
+        description: '通关第一个关卡',
+        icon: '🎯'
+    },
+    COMBO_MASTER: {
+        id: 'COMBO_MASTER',
+        name: '连击大师',
+        description: '在单个关卡内触发 5 连击',
+        icon: '⚡'
+    },
+    THREE_STAR: {
+        id: 'THREE_STAR',
+        name: '完美通关',
+        description: '以 3 星完成任意关卡',
+        icon: '⭐'
+    },
+    STAR_COLLECTOR: {
+        id: 'STAR_COLLECTOR',
+        name: '星辰收藏家',
+        description: '累计获得 10 颗星',
+        icon: '🌟'
+    },
+    SKIN_UNLOCKED: {
+        id: 'SKIN_UNLOCKED',
+        name: '时尚先锋',
+        description: '解锁第一个新皮肤',
+        icon: '🎨'
+    },
+    ITEM_USER: {
+        id: 'ITEM_USER',
+        name: '道具达人',
+        description: '首次使用任何道具',
+        icon: '🛠️'
+    },
+    POINT_TYCOON: {
+        id: 'POINT_TYCOON',
+        name: '积分大亨',
+        description: '累计积分达到 500',
+        icon: '💎'
+    },
+    SPECIAL_TRIGGER: {
+        id: 'SPECIAL_TRIGGER',
+        name: '能量爆发',
+        description: '首次触发魔力核心特效',
+        icon: '💥'
+    },
+    DAILY_LOGIN_7: {
+        id: 'DAILY_LOGIN_7',
+        name: '坚持不懈',
+        description: '连续登录 7 天',
+        icon: '📅'
+    },
+    ALL_LEVELS: {
+        id: 'ALL_LEVELS',
+        name: '赛博英雄',
+        description: '通关全部 10 个关卡',
+        icon: '👑'
+    }
+};
+
 // 导出所有常量
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -256,6 +320,7 @@ if (typeof module !== 'undefined' && module.exports) {
         SoundEffects,
         SkinType,
         SkinConfig,
-        RewardConfig
+        RewardConfig,
+        AchievementConfig
     };
 }
