@@ -46,6 +46,8 @@ class UIManager {
             dailyRewardModal: document.getElementById('daily-reward-modal'),
             shopModal: document.getElementById('shop-modal'),
             skinModal: document.getElementById('skin-modal'),
+            achievementsModal: document.getElementById('achievements-modal'),
+            achievementBanner: document.getElementById('achievement-banner'),
             
             // Toast容器
             toastContainer: document.getElementById('toast-container')
@@ -59,6 +61,11 @@ class UIManager {
     subscribeEvents() {
         eventBus.on(GameEvents.ITEM_UPDATE, (items) => {
             this.updateItemUI({ items });
+        });
+        
+        // 成就解锁：顶部短暂横幅提示
+        eventBus.on(GameEvents.ACHIEVEMENT_UNLOCK, (data) => {
+            this.showAchievementBanner(data);
         });
         
         // SKIN_CHANGE toast 由 showSkinModal 调用者显示，此处不重复
@@ -93,6 +100,12 @@ class UIManager {
         document.getElementById('btn-skin')?.addEventListener('click', () => {
             audioManager.playClick();
             this.showSkinModal();
+        });
+        
+        // 成就按钮
+        document.getElementById('btn-achievements')?.addEventListener('click', () => {
+            audioManager.playClick();
+            this.showAchievementsModal();
         });
         
         // 返回主菜单按钮
@@ -799,6 +812,118 @@ class UIManager {
                 this.showDailyRewardModal();
             }, 500);
         }
+    }
+    
+    // ===== 成就 =====
+    
+    // 格式化成就解锁时间
+    formatAchievementTime(timestamp) {
+        if (!timestamp) return '';
+        const d = new Date(timestamp);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    
+    // 显示成就弹窗
+    showAchievementsModal() {
+        const modal = this.elements.achievementsModal;
+        if (!modal) return;
+        
+        const content = modal.querySelector('.achievements-content');
+        const list = gameEngine.getAllAchievements();
+        const total = list.length;
+        const unlockedCount = list.filter(a => a.isUnlocked).length;
+        
+        let html = `<div class="achievements-summary">已解锁 <span class="ach-count">${unlockedCount}</span> / ${total}</div>`;
+        html += '<div class="achievements-list">';
+        
+        for (const ach of list) {
+            const statusClass = ach.isUnlocked ? 'unlocked' : 'locked';
+            const timeText = ach.isUnlocked
+                ? `<div class="ach-time">解锁于 ${this.formatAchievementTime(ach.unlockedAt)}</div>`
+                : `<div class="ach-time ach-locked-text">未解锁</div>`;
+            html += `
+                <div class="achievement-card ${statusClass}">
+                    <div class="ach-icon">${ach.icon}</div>
+                    <div class="ach-info">
+                        <div class="ach-name">${ach.name}</div>
+                        <div class="ach-desc">${ach.description}</div>
+                        ${timeText}
+                    </div>
+                    ${ach.isUnlocked ? '<div class="ach-badge">✓</div>' : '<div class="ach-badge locked">🔒</div>'}
+                </div>
+            `;
+        }
+        
+        html += '</div>';
+        if (content) content.innerHTML = html;
+        modal.classList.add('active');
+    }
+    
+    // 隐藏成就弹窗
+    hideAchievementsModal() {
+        this.elements.achievementsModal?.classList.remove('active');
+    }
+    
+    // 显示成就解锁横幅（仅限游戏界面顶部）
+    showAchievementBanner(data) {
+        const banner = this.elements.achievementBanner;
+        if (!banner) return;
+        
+        // 严格限制：仅在游戏界面（game-screen 处于 active 状态且游戏处于进行中）时才显示
+        // 避免在主菜单初始化、每日奖励、关卡选择等非游戏场景触发
+        const gameScreen = this.elements.gameScreen;
+        const inGameScreen = gameScreen && gameScreen.classList.contains('active');
+        const inGameStatus = typeof gameEngine !== 'undefined' && (
+            gameEngine.status === GameStatus.PLAYING ||
+            gameEngine.status === GameStatus.ANIMATING ||
+            gameEngine.status === GameStatus.LEVEL_COMPLETE
+        );
+        
+        if (!inGameScreen || !inGameStatus) {
+            // 非游戏场景：不显示横幅（成就已经持久化保存，可在成就页查看）
+            return;
+        }
+        
+        // 加入队列依次显示
+        if (!this._achievementQueue) this._achievementQueue = [];
+        this._achievementQueue.push(data);
+        
+        if (this._achievementBannerShowing) return;
+        this._showNextAchievementBanner();
+    }
+    
+    _showNextAchievementBanner() {
+        const banner = this.elements.achievementBanner;
+        if (!banner) return;
+        if (!this._achievementQueue || this._achievementQueue.length === 0) {
+            this._achievementBannerShowing = false;
+            return;
+        }
+        
+        this._achievementBannerShowing = true;
+        const data = this._achievementQueue.shift();
+        
+        banner.innerHTML = `
+            <div class="ach-banner-icon">${data.icon || '🏆'}</div>
+            <div class="ach-banner-text">
+                <div class="ach-banner-title">成就解锁</div>
+                <div class="ach-banner-name">${data.name}</div>
+                <div class="ach-banner-desc">${data.description || ''}</div>
+            </div>
+        `;
+        banner.classList.add('show');
+        
+        // 播放点击音效作为提示
+        try { audioManager.playClick(); } catch (_) {}
+        
+        clearTimeout(this._achievementBannerTimer);
+        this._achievementBannerTimer = setTimeout(() => {
+            banner.classList.remove('show');
+            setTimeout(() => {
+                this._showNextAchievementBanner();
+            }, 350);
+        }, 2600);
     }
 }
 
