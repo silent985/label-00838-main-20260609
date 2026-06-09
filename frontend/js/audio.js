@@ -233,6 +233,27 @@ class AudioManager {
         setTimeout(() => this.createCyberSynth(150, 0.15, 'sawtooth'), 100);
     }
     
+    // 播放成就解锁音效
+    playAchievementUnlock() {
+        if (!this.audioContext || !this.sfxEnabled) return;
+        
+        // 上升音阶 + 和弦，具有庆祝感
+        const melody = [523, 659, 784, 1047, 1319];
+        melody.forEach((freq, i) => {
+            setTimeout(() => {
+                this.createCyberSynth(freq, 0.2, 'sine');
+                this.createCyberSynth(freq * 2, 0.15, 'triangle');
+            }, i * 80);
+        });
+        
+        // 添加和弦
+        setTimeout(() => {
+            this.createCyberSynth(523, 0.5, 'sine');
+            this.createCyberSynth(659, 0.5, 'sine');
+            this.createCyberSynth(784, 0.5, 'sine');
+        }, 320);
+    }
+    
     // 开始背景音乐
     startBGM() {
         if (!this.audioContext || !this.bgmEnabled || this.isPlaying) return;

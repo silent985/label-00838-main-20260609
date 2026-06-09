@@ -132,7 +132,11 @@ const GameEvents = {
     
     // 奖励事件
     DAILY_REWARD_CLAIM: 'reward:daily',
-    POINTS_EXCHANGE: 'reward:exchange'
+    POINTS_EXCHANGE: 'reward:exchange',
+    
+    // 成就事件
+    ACHIEVEMENT_UNLOCK: 'achievement:unlock',
+    ACHIEVEMENT_UPDATE: 'achievement:update'
 };
 
 // 创建全局事件总线实例

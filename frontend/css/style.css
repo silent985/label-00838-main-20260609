@@ -1259,6 +1259,263 @@ body {
     font-size: var(--text-sm);
 }
 
+/* ===== 成就系统 ===== */
+.achievement-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: var(--spacing-5);
+    padding: var(--spacing-4);
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-lg);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.achievement-stat-item {
+    text-align: center;
+}
+
+.achievement-stat-item .stat-value {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--font-bold);
+    color: var(--color-neon-blue);
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+    margin-bottom: var(--spacing-1);
+}
+
+.achievement-stat-item .stat-label {
+    font-size: var(--text-sm);
+    color: var(--gray-400);
+}
+
+.achievement-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--spacing-3);
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: var(--spacing-2);
+}
+
+.achievement-grid::-webkit-scrollbar {
+    width: 6px;
+}
+
+.achievement-grid::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+}
+
+.achievement-grid::-webkit-scrollbar-thumb {
+    background: var(--color-neon-blue);
+    border-radius: 3px;
+}
+
+.achievement-card {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    padding: var(--spacing-3);
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+    position: relative;
+    transition: all var(--duration-fast);
+}
+
+.achievement-card.unlocked {
+    border-color: var(--rarity-color);
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3), inset 0 0 20px rgba(255, 255, 255, 0.02);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+}
+
+.achievement-card.unlocked:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 20px var(--rarity-color), 0 5px 20px rgba(0, 0, 0, 0.4);
+}
+
+.achievement-card.locked {
+    opacity: 0.5;
+    filter: grayscale(0.8);
+}
+
+.achievement-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--rarity-color), rgba(255, 255, 255, 0.1));
+    border-radius: var(--radius-md);
+    color: var(--rarity-color);
+    font-size: 28px;
+    box-shadow: 0 0 15px var(--rarity-color);
+}
+
+.achievement-icon svg {
+    width: 32px;
+    height: 32px;
+    filter: drop-shadow(0 0 5px currentColor);
+}
+
+.achievement-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.achievement-name {
+    font-size: var(--text-md);
+    font-weight: var(--font-semibold);
+    color: var(--gray-100);
+    margin-bottom: 4px;
+}
+
+.achievement-desc {
+    font-size: var(--text-sm);
+    color: var(--gray-400);
+    margin-bottom: 4px;
+    line-height: 1.4;
+}
+
+.achievement-points {
+    font-size: var(--text-xs);
+    color: var(--color-neon-green);
+    font-weight: var(--font-semibold);
+}
+
+.achievement-unlock-time {
+    font-size: var(--text-xs);
+    color: var(--gray-500);
+    margin-top: 4px;
+}
+
+.achievement-lock {
+    position: absolute;
+    top: var(--spacing-2);
+    right: var(--spacing-2);
+    font-size: 16px;
+    opacity: 0.5;
+}
+
+/* 成就稀有度特殊效果 */
+.achievement-card.legendary.unlocked {
+    animation: legendaryGlow 3s ease-in-out infinite;
+}
+
+@keyframes legendaryGlow {
+    0%, 100% {
+        box-shadow: 0 0 15px var(--rarity-color), 0 0 30px rgba(255, 170, 0, 0.2);
+    }
+    50% {
+        box-shadow: 0 0 25px var(--rarity-color), 0 0 50px rgba(255, 170, 0, 0.4);
+    }
+}
+
+.achievement-card.epic.unlocked {
+    animation: epicGlow 4s ease-in-out infinite;
+}
+
+@keyframes epicGlow {
+    0%, 100% {
+        box-shadow: 0 0 12px var(--rarity-color), 0 0 25px rgba(170, 0, 255, 0.15);
+    }
+    50% {
+        box-shadow: 0 0 20px var(--rarity-color), 0 0 40px rgba(170, 0, 255, 0.3);
+    }
+}
+
+/* 成就解锁提示 */
+.achievement-toast-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.achievement-toast {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-3);
+    padding: var(--spacing-3) var(--spacing-4);
+    background: rgba(15, 17, 24, 0.95);
+    backdrop-filter: blur(10px);
+    border: 2px solid var(--rarity-color);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 30px var(--rarity-color), 0 10px 30px rgba(0, 0, 0, 0.5);
+    min-width: 280px;
+    max-width: 360px;
+    animation: achievementSlideIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+    pointer-events: auto;
+}
+
+@keyframes achievementSlideIn {
+    from {
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.achievement-toast-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--rarity-color), rgba(255, 255, 255, 0.1));
+    border-radius: var(--radius-md);
+    color: var(--rarity-color);
+    box-shadow: 0 0 20px var(--rarity-color);
+}
+
+.achievement-toast-icon svg {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 0 5px currentColor);
+}
+
+.achievement-toast-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.achievement-toast-title {
+    font-size: var(--text-xs);
+    color: var(--rarity-color);
+    font-weight: var(--font-semibold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+}
+
+.achievement-toast-name {
+    font-size: var(--text-md);
+    font-weight: var(--font-bold);
+    color: var(--gray-100);
+    margin-bottom: 2px;
+}
+
+.achievement-toast-desc {
+    font-size: var(--text-sm);
+    color: var(--gray-400);
+    margin-bottom: 2px;
+}
+
+.achievement-toast-points {
+    font-size: var(--text-xs);
+    color: var(--color-neon-green);
+    font-weight: var(--font-semibold);
+}
+
 /* ===== 结果弹窗额外信息 ===== */
 .result-points {
     font-size: var(--text-lg);
@@ -1302,5 +1559,20 @@ body {
     
     .item-desc {
         order: 2;
+    }
+    
+    .achievement-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .achievement-toast-container {
+        top: 10px;
+        right: 10px;
+        left: 10px;
+    }
+    
+    .achievement-toast {
+        min-width: auto;
+        max-width: 100%;
     }
 }
