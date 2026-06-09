@@ -46,9 +46,13 @@ class UIManager {
             dailyRewardModal: document.getElementById('daily-reward-modal'),
             shopModal: document.getElementById('shop-modal'),
             skinModal: document.getElementById('skin-modal'),
+            achievementModal: document.getElementById('achievement-modal'),
             
             // Toast容器
-            toastContainer: document.getElementById('toast-container')
+            toastContainer: document.getElementById('toast-container'),
+            
+            // 成就通知
+            achievementNotification: document.getElementById('achievement-notification')
         };
         
         this.bindEvents();
@@ -59,6 +63,10 @@ class UIManager {
     subscribeEvents() {
         eventBus.on(GameEvents.ITEM_UPDATE, (items) => {
             this.updateItemUI({ items });
+        });
+        
+        eventBus.on(GameEvents.ACHIEVEMENT_UNLOCK, (data) => {
+            this.showAchievementUnlockNotification(data.config);
         });
         
         // SKIN_CHANGE toast 由 showSkinModal 调用者显示，此处不重复
@@ -93,6 +101,12 @@ class UIManager {
         document.getElementById('btn-skin')?.addEventListener('click', () => {
             audioManager.playClick();
             this.showSkinModal();
+        });
+        
+        // 成就按钮
+        document.getElementById('btn-achievements')?.addEventListener('click', () => {
+            audioManager.playClick();
+            this.showAchievementModal();
         });
         
         // 返回主菜单按钮
@@ -788,6 +802,103 @@ class UIManager {
     // 隐藏皮肤弹窗
     hideSkinModal() {
         this.elements.skinModal?.classList.remove('active');
+    }
+    
+    // 显示成就弹窗
+    showAchievementModal() {
+        const modal = this.elements.achievementModal;
+        if (!modal) return;
+        
+        const content = modal.querySelector('.achievement-content');
+        const achievements = achievementManager.getAllAchievements();
+        const unlockedCount = achievementManager.getUnlockCount();
+        const totalCount = achievementManager.getTotalCount();
+        
+        if (content) {
+            let html = `<div class="achievement-summary">已解锁: <span class="achievement-count">${unlockedCount}/${totalCount}</span></div>`;
+            html += '<div class="achievement-list">';
+            
+            for (const achievement of achievements) {
+                const statusClass = achievement.isUnlocked ? 'unlocked' : 'locked';
+                
+                html += `
+                    <div class="achievement-card ${statusClass}">
+                        <div class="achievement-icon" style="color: ${achievement.color}">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                ${achievement.icon}
+                            </svg>
+                        </div>
+                        <div class="achievement-info">
+                            <div class="achievement-name">${achievement.name}</div>
+                            <div class="achievement-desc">${achievement.description}</div>
+                            ${achievement.isUnlocked ? `<div class="achievement-date">解锁于 ${achievementManager.formatUnlockDate(achievement.unlockedAt)}</div>` : '<div class="achievement-locked-text">未解锁</div>'}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            content.innerHTML = html;
+        }
+        
+        modal.classList.add('active');
+    }
+    
+    // 隐藏成就弹窗
+    hideAchievementModal() {
+        this.elements.achievementModal?.classList.remove('active');
+    }
+    
+    // 显示成就解锁通知（仅在游戏界面显示）
+    showAchievementUnlockNotification(config) {
+        const isInGame = gameEngine && (
+            gameEngine.status === GameStatus.PLAYING ||
+            gameEngine.status === GameStatus.ANIMATING ||
+            gameEngine.status === GameStatus.PAUSED ||
+            gameEngine.status === GameStatus.LEVEL_COMPLETE ||
+            gameEngine.status === GameStatus.GAME_OVER
+        );
+        
+        const gameScreen = document.getElementById('game-screen');
+        const isGameScreenVisible = gameScreen && !gameScreen.classList.contains('hidden');
+        
+        if (!isInGame || !isGameScreenVisible) {
+            return;
+        }
+        
+        const container = this.elements.achievementNotification;
+        if (!container) return;
+        
+        if (this._achievementNotifTimeout) {
+            clearTimeout(this._achievementNotifTimeout);
+        }
+        
+        container.innerHTML = `
+            <div class="achievement-notif-inner" style="border-color: ${config.color}">
+                <div class="achievement-notif-icon" style="color: ${config.color}">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        ${config.icon}
+                    </svg>
+                </div>
+                <div class="achievement-notif-text">
+                    <div class="achievement-notif-title">成就解锁！</div>
+                    <div class="achievement-notif-name">${config.name}</div>
+                    <div class="achievement-notif-desc">${config.description}</div>
+                </div>
+            </div>
+        `;
+        
+        container.classList.remove('hidden');
+        container.classList.add('show');
+        
+        audioManager.playWin();
+        
+        this._achievementNotifTimeout = setTimeout(() => {
+            container.classList.remove('show');
+            setTimeout(() => {
+                container.classList.add('hidden');
+            }, 500);
+        }, 3000);
     }
     
     // 检查并显示每日登录弹窗

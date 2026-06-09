@@ -68,6 +68,9 @@ class GameEngine {
         // 加载玩家进度
         this.loadProgress();
         
+        // 初始化成就管理器
+        achievementManager.init();
+        
         // 初始化音频
         audioManager.init();
         
@@ -102,7 +105,13 @@ class GameEngine {
                     unlockedSkins: data.unlockedSkins || [SkinType.DEFAULT],
                     lastLoginDate: data.lastLoginDate || null,
                     loginStreak: data.loginStreak || 0,
-                    dailyRewardClaimed: data.dailyRewardClaimed || false
+                    dailyRewardClaimed: data.dailyRewardClaimed || false,
+                    achievements: data.achievements || {},
+                    maxCombo: data.maxCombo || 0,
+                    totalItemsUsed: data.totalItemsUsed || 0,
+                    totalPointsEarned: data.totalPointsEarned || 0,
+                    perfectClears: data.perfectClears || 0,
+                    fastClears: data.fastClears || 0
                 };
                 
                 // 同步道具到当前游戏
@@ -185,6 +194,12 @@ class GameEngine {
         
         this.playerProgress.dailyRewardClaimed = true;
         this.saveProgress();
+        
+        // 检查积分成就
+        const totalRewardPoints = reward.points || 0;
+        if (totalRewardPoints > 0) {
+            achievementManager.checkPointsEarned(totalRewardPoints);
+        }
         
         eventBus.emit(GameEvents.DAILY_REWARD_CLAIM, { day, reward });
         eventBus.emit(GameEvents.ITEM_UPDATE, this.items);
@@ -628,6 +643,9 @@ class GameEngine {
     async processMatches(matches) {
         this.combo++;
         
+        // 检查连击成就
+        achievementManager.checkCombo(this.combo);
+        
         // 计算分数
         let matchScore = 0;
         const removedBlockTypes = {};
@@ -825,6 +843,7 @@ class GameEngine {
         const prevStars = this.playerProgress.completedLevels[this.currentLevel] || 0;
         let earnedPoints = 0;
         let unlockedSkins = [];
+        let newlyUnlockedAchievements = [];
         
         if (stars > prevStars) {
             this.playerProgress.totalStars += (stars - prevStars);
@@ -841,6 +860,22 @@ class GameEngine {
             }
             
             this.saveProgress();
+            
+            // 更新成就数据并检查成就
+            achievementManager.incrementLevelCount();
+            achievementManager.updateStarCount(this.playerProgress.totalStars);
+            const levelData = getLevelData(this.currentLevel);
+            newlyUnlockedAchievements = achievementManager.checkLevelComplete(
+                this.currentLevel,
+                stars,
+                this.movesLeft,
+                levelData.maxMoves,
+                this.score
+            );
+            
+            // 检查积分成就
+            const pointAchievements = achievementManager.checkPointsEarned(earnedPoints);
+            newlyUnlockedAchievements = newlyUnlockedAchievements.concat(pointAchievements);
         }
         
         // 发布事件
@@ -849,7 +884,8 @@ class GameEngine {
             score: this.score,
             stars,
             earnedPoints,
-            unlockedSkins
+            unlockedSkins,
+            unlockedAchievements: newlyUnlockedAchievements
         });
         
         // 显示结果
@@ -911,6 +947,8 @@ class GameEngine {
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
         
+        achievementManager.checkItemUse();
+        
         boardManager.shuffleBoard();
         uiManager.showToast('棋盘已重排！', 'success');
     }
@@ -940,6 +978,8 @@ class GameEngine {
         this.activeItem = null;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        
+        achievementManager.checkItemUse();
         
         // 消除方块或障碍
         if (block.obstacle) {
@@ -990,6 +1030,8 @@ class GameEngine {
         this.items[ItemType.FORCE_SWAP]--;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        
+        achievementManager.checkItemUse();
         
         this.status = GameStatus.ANIMATING;
         await boardManager.swap(pos1, pos2);

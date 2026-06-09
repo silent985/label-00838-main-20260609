@@ -40,6 +40,7 @@
             <div class="menu-buttons">
                 <button id="btn-start" class="cyber-btn cyber-btn-primary">开始游戏</button>
                 <button id="btn-daily-reward" class="cyber-btn cyber-btn-reward">每日奖励</button>
+                <button id="btn-achievements" class="cyber-btn cyber-btn-achievement">成就徽章</button>
                 <button id="btn-shop" class="cyber-btn cyber-btn-secondary">积分商店</button>
                 <button id="btn-skin" class="cyber-btn cyber-btn-secondary">皮肤更换</button>
                 <button id="btn-settings" class="cyber-btn cyber-btn-secondary">音效设置</button>
@@ -190,6 +191,15 @@
         </div>
     </div>
     
+    <!-- 成就弹窗 -->
+    <div id="achievement-modal" class="modal-overlay">
+        <div class="modal modal-large">
+            <h2 class="modal-title">成就徽章</h2>
+            <div class="achievement-content"></div>
+            <button class="modal-close-btn" onclick="uiManager.hideAchievementModal()">×</button>
+        </div>
+    </div>
+    
     <!-- 确认弹窗 -->
     <div id="confirm-modal" class="modal-overlay">
         <div class="modal">
@@ -205,6 +215,9 @@
     <!-- Toast 容器 -->
     <div id="toast-container" class="toast-container"></div>
     
+    <!-- 成就解锁提示容器 -->
+    <div id="achievement-notification" class="achievement-notification hidden"></div>
+    
     <!-- JavaScript -->
     <script src="js/constants.js"></script>
     <script src="js/event-bus.js"></script>
@@ -213,6 +226,7 @@
     <script src="js/particles.js"></script>
     <script src="js/board.js"></script>
     <script src="js/game.js"></script>
+    <script src="js/achievements.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/main.js"></script>
 </body>

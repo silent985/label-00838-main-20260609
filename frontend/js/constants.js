@@ -242,6 +242,78 @@ const RewardConfig = {
     }
 };
 
+// 成就类型
+const AchievementType = {
+    FIRST_WIN: 'first_win',
+    LEVEL_MASTER: 'level_master',
+    COMBO_KING: 'combo_king',
+    PERFECT_CLEAR: 'perfect_clear',
+    STARS_COLLECTOR: 'stars_collector',
+    ITEM_MASTER: 'item_master',
+    POINTS_MILLIONAIRE: 'points_millionaire',
+    SPEED_DEMON: 'speed_demon'
+};
+
+// 成就配置
+const AchievementConfig = {
+    [AchievementType.FIRST_WIN]: {
+        id: AchievementType.FIRST_WIN,
+        name: '初战告捷',
+        description: '完成第一个关卡',
+        icon: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+        color: '#ffd700'
+    },
+    [AchievementType.LEVEL_MASTER]: {
+        id: AchievementType.LEVEL_MASTER,
+        name: '关卡大师',
+        description: '完成10个关卡',
+        icon: '<path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/>',
+        color: '#00f0ff'
+    },
+    [AchievementType.COMBO_KING]: {
+        id: AchievementType.COMBO_KING,
+        name: '连击王者',
+        description: '达成5连击',
+        icon: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+        color: '#ff0080'
+    },
+    [AchievementType.PERFECT_CLEAR]: {
+        id: AchievementType.PERFECT_CLEAR,
+        name: '完美通关',
+        description: '以3星评价完成任意关卡',
+        icon: '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>',
+        color: '#00ff88'
+    },
+    [AchievementType.STARS_COLLECTOR]: {
+        id: AchievementType.STARS_COLLECTOR,
+        name: '星辰收藏家',
+        description: '累计获得30颗星星',
+        icon: '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
+        color: '#d000ff'
+    },
+    [AchievementType.ITEM_MASTER]: {
+        id: AchievementType.ITEM_MASTER,
+        name: '道具达人',
+        description: '使用道具20次',
+        icon: '<path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/>',
+        color: '#ff8800'
+    },
+    [AchievementType.POINTS_MILLIONAIRE]: {
+        id: AchievementType.POINTS_MILLIONAIRE,
+        name: '积分富豪',
+        description: '累计获得1000积分',
+        icon: '<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1.41 16.09V20h-2.67v-1.93c-1.71-.36-3.16-1.46-3.27-3.4h1.96c.1 1.05.82 1.87 2.65 1.87 1.96 0 2.4-.98 2.4-1.59 0-.83-.44-1.61-2.67-2.14-2.48-.6-4.18-1.62-4.18-3.67 0-1.72 1.39-2.84 3.11-3.21V4h2.67v1.95c1.86.45 2.79 1.86 2.85 3.39H14.3c-.05-1.11-.64-1.87-2.22-1.87-1.5 0-2.4.68-2.4 1.64 0 .84.65 1.39 2.67 1.91s4.18 1.39 4.18 3.91c-.01 1.83-1.38 2.83-3.12 3.16z"/>',
+        color: '#ff66b2'
+    },
+    [AchievementType.SPEED_DEMON]: {
+        id: AchievementType.SPEED_DEMON,
+        name: '闪电侠',
+        description: '在剩余50%步数以上完成关卡',
+        icon: '<path d="M7 2v11h3v9l7-12h-4l4-8z"/>',
+        color: '#ffff00'
+    }
+};
+
 // 导出所有常量
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -256,6 +328,8 @@ if (typeof module !== 'undefined' && module.exports) {
         SoundEffects,
         SkinType,
         SkinConfig,
-        RewardConfig
+        RewardConfig,
+        AchievementType,
+        AchievementConfig
     };
 }
