@@ -46,9 +46,11 @@ class UIManager {
             dailyRewardModal: document.getElementById('daily-reward-modal'),
             shopModal: document.getElementById('shop-modal'),
             skinModal: document.getElementById('skin-modal'),
+            achievementModal: document.getElementById('achievement-modal'),
             
             // Toast容器
-            toastContainer: document.getElementById('toast-container')
+            toastContainer: document.getElementById('toast-container'),
+            achievementToastContainer: document.getElementById('achievement-toast-container')
         };
         
         this.bindEvents();
@@ -59,6 +61,10 @@ class UIManager {
     subscribeEvents() {
         eventBus.on(GameEvents.ITEM_UPDATE, (items) => {
             this.updateItemUI({ items });
+        });
+        
+        eventBus.on(GameEvents.ACHIEVEMENT_UNLOCK, (data) => {
+            this.showAchievementUnlockToast(data);
         });
         
         // SKIN_CHANGE toast 由 showSkinModal 调用者显示，此处不重复
@@ -93,6 +99,12 @@ class UIManager {
         document.getElementById('btn-skin')?.addEventListener('click', () => {
             audioManager.playClick();
             this.showSkinModal();
+        });
+        
+        // 成就按钮
+        document.getElementById('btn-achievements')?.addEventListener('click', () => {
+            audioManager.playClick();
+            this.showAchievementModal();
         });
         
         // 返回主菜单按钮
@@ -794,11 +806,102 @@ class UIManager {
     checkAndShowDailyReward() {
         const info = gameEngine.getDailyRewardInfo();
         if (!info.claimed) {
-            // 延迟显示，让主界面先加载完
             setTimeout(() => {
                 this.showDailyRewardModal();
             }, 500);
         }
+    }
+    
+    // 显示成就弹窗
+    showAchievementModal() {
+        const modal = this.elements.achievementModal;
+        if (!modal) return;
+        
+        const content = modal.querySelector('.achievement-content');
+        const achievements = gameEngine.getAllAchievements();
+        const stats = gameEngine.getAchievementStats();
+        
+        if (content) {
+            const tierOrder = { gold: 0, silver: 1, bronze: 2 };
+            const sorted = [...achievements].sort((a, b) => {
+                if (a.isUnlocked !== b.isUnlocked) return a.isUnlocked ? -1 : 1;
+                return tierOrder[a.tier] - tierOrder[b.tier];
+            });
+            
+            let html = `<div class="achievement-stats">已解锁 <span class="achievement-count">${stats.unlocked}</span> / ${stats.total}</div>`;
+            html += '<div class="achievement-progress-bar-wrap"><div class="achievement-progress-bar" style="width: ' + (stats.total > 0 ? (stats.unlocked / stats.total * 100) : 0) + '%"></div></div>';
+            html += '<div class="achievement-list">';
+            
+            for (const ach of sorted) {
+                const tierColor = AchievementTierColors[ach.tier];
+                const statusClass = ach.isUnlocked ? 'unlocked' : 'locked';
+                const tierLabel = { bronze: '铜', silver: '银', gold: '金' }[ach.tier];
+                
+                let timeStr = '';
+                if (ach.isUnlocked && ach.unlockedAt) {
+                    const d = new Date(ach.unlockedAt);
+                    timeStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+                }
+                
+                html += `
+                    <div class="achievement-card ${statusClass}" style="--tier-color: ${tierColor}">
+                        <div class="achievement-icon-wrap">
+                            <span class="achievement-icon">${ach.icon}</span>
+                            <span class="achievement-tier-badge" style="background: ${tierColor}">${tierLabel}</span>
+                        </div>
+                        <div class="achievement-info">
+                            <div class="achievement-name">${ach.name}</div>
+                            <div class="achievement-desc">${ach.description}</div>
+                            ${ach.isUnlocked ? `<div class="achievement-time">${timeStr}</div>` : ''}
+                        </div>
+                        ${ach.isUnlocked ? '<div class="achievement-check">✓</div>' : ''}
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            content.innerHTML = html;
+        }
+        
+        modal.classList.add('active');
+    }
+    
+    // 隐藏成就弹窗
+    hideAchievementModal() {
+        this.elements.achievementModal?.classList.remove('active');
+    }
+    
+    // 显示成就解锁顶部提示
+    showAchievementUnlockToast(data) {
+        const container = this.elements.achievementToastContainer;
+        if (!container) return;
+        
+        const config = data.config;
+        const tierColor = AchievementTierColors[config.tier];
+        
+        const toast = document.createElement('div');
+        toast.className = 'achievement-unlock-toast';
+        toast.innerHTML = `
+            <div class="achievement-unlock-icon">${config.icon}</div>
+            <div class="achievement-unlock-info">
+                <div class="achievement-unlock-label" style="color: ${tierColor}">成就解锁！</div>
+                <div class="achievement-unlock-name">${config.name}</div>
+            </div>
+        `;
+        
+        container.appendChild(toast);
+        
+        requestAnimationFrame(() => {
+            toast.classList.add('show');
+        });
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.classList.add('hide');
+            setTimeout(() => {
+                toast.remove();
+            }, 500);
+        }, 3000);
     }
 }
 

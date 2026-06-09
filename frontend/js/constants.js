@@ -214,6 +214,172 @@ const SkinConfig = {
     }
 };
 
+const AchievementType = {
+    FIRST_WIN: 'first_win',
+    STAR_COLLECTOR_5: 'star_collector_5',
+    STAR_COLLECTOR_15: 'star_collector_15',
+    STAR_COLLECTOR_30: 'star_collector_30',
+    COMBO_3: 'combo_3',
+    COMBO_5: 'combo_5',
+    COMBO_8: 'combo_8',
+    PERFECT_LEVEL: 'perfect_level',
+    LEVEL_EXPLORER_3: 'level_explorer_3',
+    LEVEL_EXPLORER_7: 'level_explorer_7',
+    LEVEL_EXPLORER_10: 'level_explorer_10',
+    POINTS_100: 'points_100',
+    POINTS_500: 'points_500',
+    POINTS_1000: 'points_1000',
+    DAILY_LOGIN_3: 'daily_login_3',
+    DAILY_LOGIN_7: 'daily_login_7',
+    ITEM_USER_5: 'item_user_5',
+    ITEM_USER_15: 'item_user_15',
+    SKIN_COLLECTOR_3: 'skin_collector_3',
+    SKIN_COLLECTOR_ALL: 'skin_collector_all',
+    SPEED_RUNNER: 'speed_runner',
+    HARDCORE: 'hardcore'
+};
+
+const AchievementConfig = {
+    [AchievementType.FIRST_WIN]: {
+        name: '初次觉醒',
+        description: '首次通关任意关卡',
+        icon: '⚡',
+        tier: 'bronze'
+    },
+    [AchievementType.STAR_COLLECTOR_5]: {
+        name: '星光初现',
+        description: '累计获得5颗星星',
+        icon: '⭐',
+        tier: 'bronze'
+    },
+    [AchievementType.STAR_COLLECTOR_15]: {
+        name: '星光璀璨',
+        description: '累计获得15颗星星',
+        icon: '⭐',
+        tier: 'silver'
+    },
+    [AchievementType.STAR_COLLECTOR_30]: {
+        name: '星河霸主',
+        description: '累计获得30颗星星',
+        icon: '⭐',
+        tier: 'gold'
+    },
+    [AchievementType.COMBO_3]: {
+        name: '连锁反应',
+        description: '达成3连击',
+        icon: '🔗',
+        tier: 'bronze'
+    },
+    [AchievementType.COMBO_5]: {
+        name: '量子纠缠',
+        description: '达成5连击',
+        icon: '🔗',
+        tier: 'silver'
+    },
+    [AchievementType.COMBO_8]: {
+        name: '超导共振',
+        description: '达成8连击',
+        icon: '🔗',
+        tier: 'gold'
+    },
+    [AchievementType.PERFECT_LEVEL]: {
+        name: '完美执行',
+        description: '以3星评价通关任意关卡',
+        icon: '💎',
+        tier: 'silver'
+    },
+    [AchievementType.LEVEL_EXPLORER_3]: {
+        name: '数据探索者',
+        description: '通关3个不同关卡',
+        icon: '🗺️',
+        tier: 'bronze'
+    },
+    [AchievementType.LEVEL_EXPLORER_7]: {
+        name: '网络先锋',
+        description: '通关7个不同关卡',
+        icon: '🗺️',
+        tier: 'silver'
+    },
+    [AchievementType.LEVEL_EXPLORER_10]: {
+        name: '全境征服',
+        description: '通关全部10个关卡',
+        icon: '🗺️',
+        tier: 'gold'
+    },
+    [AchievementType.POINTS_100]: {
+        name: '积分新手',
+        description: '累计获得100积分',
+        icon: '💰',
+        tier: 'bronze'
+    },
+    [AchievementType.POINTS_500]: {
+        name: '积分达人',
+        description: '累计获得500积分',
+        icon: '💰',
+        tier: 'silver'
+    },
+    [AchievementType.POINTS_1000]: {
+        name: '积分大亨',
+        description: '累计获得1000积分',
+        icon: '💰',
+        tier: 'gold'
+    },
+    [AchievementType.DAILY_LOGIN_3]: {
+        name: '持续在线',
+        description: '连续登录3天',
+        icon: '📅',
+        tier: 'bronze'
+    },
+    [AchievementType.DAILY_LOGIN_7]: {
+        name: '忠诚守护',
+        description: '连续登录7天',
+        icon: '📅',
+        tier: 'gold'
+    },
+    [AchievementType.ITEM_USER_5]: {
+        name: '道具学徒',
+        description: '累计使用5次道具',
+        icon: '🛠️',
+        tier: 'bronze'
+    },
+    [AchievementType.ITEM_USER_15]: {
+        name: '道具大师',
+        description: '累计使用15次道具',
+        icon: '🛠️',
+        tier: 'silver'
+    },
+    [AchievementType.SKIN_COLLECTOR_3]: {
+        name: '外观收藏家',
+        description: '解锁3种皮肤',
+        icon: '🎨',
+        tier: 'bronze'
+    },
+    [AchievementType.SKIN_COLLECTOR_ALL]: {
+        name: '全息造型师',
+        description: '解锁全部皮肤',
+        icon: '🎨',
+        tier: 'gold'
+    },
+    [AchievementType.SPEED_RUNNER]: {
+        name: '极速通关',
+        description: '剩余步数超过50%时通关',
+        icon: '⚡',
+        tier: 'silver'
+    },
+    [AchievementType.HARDCORE]: {
+        name: '终极挑战者',
+        description: '通关第10关',
+        icon: '🏆',
+        tier: 'gold'
+    }
+};
+
+const AchievementTierColors = {
+    bronze: '#cd7f32',
+    silver: '#c0c0c0',
+    gold: '#ffd700'
+};
+
 // 奖励配置
 const RewardConfig = {
     // 每日登录奖励
@@ -256,6 +422,9 @@ if (typeof module !== 'undefined' && module.exports) {
         SoundEffects,
         SkinType,
         SkinConfig,
-        RewardConfig
+        RewardConfig,
+        AchievementType,
+        AchievementConfig,
+        AchievementTierColors
     };
 }
