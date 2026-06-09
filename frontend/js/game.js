@@ -37,7 +37,10 @@ class GameEngine {
             unlockedSkins: [SkinType.DEFAULT],
             lastLoginDate: null,
             loginStreak: 0,
-            dailyRewardClaimed: false
+            dailyRewardClaimed: false,
+            achievements: {},      // { [achievementType]: { unlockedAt: timestamp } }
+            totalItemsUsed: 0,    // 累计使用道具次数
+            totalPointsEarned: 0  // 累计获得积分
         };
         
         // 当前选中的道具
@@ -102,7 +105,10 @@ class GameEngine {
                     unlockedSkins: data.unlockedSkins || [SkinType.DEFAULT],
                     lastLoginDate: data.lastLoginDate || null,
                     loginStreak: data.loginStreak || 0,
-                    dailyRewardClaimed: data.dailyRewardClaimed || false
+                    dailyRewardClaimed: data.dailyRewardClaimed || false,
+                    achievements: data.achievements || {},
+                    totalItemsUsed: data.totalItemsUsed || 0,
+                    totalPointsEarned: data.totalPointsEarned || 0
                 };
                 
                 // 同步道具到当前游戏
@@ -148,6 +154,9 @@ class GameEngine {
             this.playerProgress.lastLoginDate = today;
             this.playerProgress.dailyRewardClaimed = false;
             this.saveProgress();
+            
+            // 检查登录成就
+            this.checkAchievements();
         }
     }
     
@@ -171,6 +180,7 @@ class GameEngine {
         for (const [key, value] of Object.entries(reward)) {
             if (key === 'points') {
                 this.playerProgress.points += value;
+                this.playerProgress.totalPointsEarned = (this.playerProgress.totalPointsEarned || 0) + value;
                 rewardDetails.push(`${value} 积分`);
             } else if (Object.values(ItemType).includes(key)) {
                 this.items[key] = (this.items[key] || 0) + value;
@@ -322,9 +332,111 @@ class GameEngine {
         
         if (unlockedNew.length > 0) {
             this.saveProgress();
+            this.checkAchievements();
         }
         
         return unlockedNew;
+    }
+    
+    unlockAchievement(achievementType) {
+        if (this.playerProgress.achievements[achievementType]) {
+            return null;
+        }
+        
+        const config = AchievementConfig[achievementType];
+        if (!config) return null;
+        
+        this.playerProgress.achievements[achievementType] = {
+            unlockedAt: Date.now()
+        };
+        this.saveProgress();
+        
+        eventBus.emit(GameEvents.ACHIEVEMENT_UNLOCK, {
+            type: achievementType,
+            config: config
+        });
+        
+        return { type: achievementType, config };
+    }
+    
+    checkAchievements(context) {
+        const newlyUnlocked = [];
+        const pp = this.playerProgress;
+        const completedCount = Object.keys(pp.completedLevels).length;
+        const totalPointsEarned = pp.totalPointsEarned || 0;
+        const loginStreak = pp.loginStreak || 0;
+        const skinCount = (pp.unlockedSkins || []).length;
+        const totalItemsUsed = pp.totalItemsUsed || 0;
+        
+        const checks = [
+            { type: AchievementType.FIRST_WIN, condition: completedCount >= 1 },
+            { type: AchievementType.STAR_COLLECTOR_5, condition: pp.totalStars >= 5 },
+            { type: AchievementType.STAR_COLLECTOR_15, condition: pp.totalStars >= 15 },
+            { type: AchievementType.STAR_COLLECTOR_30, condition: pp.totalStars >= 30 },
+            { type: AchievementType.LEVEL_EXPLORER_3, condition: completedCount >= 3 },
+            { type: AchievementType.LEVEL_EXPLORER_7, condition: completedCount >= 7 },
+            { type: AchievementType.LEVEL_EXPLORER_10, condition: completedCount >= 10 },
+            { type: AchievementType.POINTS_100, condition: totalPointsEarned >= 100 },
+            { type: AchievementType.POINTS_500, condition: totalPointsEarned >= 500 },
+            { type: AchievementType.POINTS_1000, condition: totalPointsEarned >= 1000 },
+            { type: AchievementType.DAILY_LOGIN_3, condition: loginStreak >= 3 },
+            { type: AchievementType.DAILY_LOGIN_7, condition: loginStreak >= 7 },
+            { type: AchievementType.ITEM_USER_5, condition: totalItemsUsed >= 5 },
+            { type: AchievementType.ITEM_USER_15, condition: totalItemsUsed >= 15 },
+            { type: AchievementType.SKIN_COLLECTOR_3, condition: skinCount >= 3 },
+            { type: AchievementType.SKIN_COLLECTOR_ALL, condition: skinCount >= Object.keys(SkinConfig).length }
+        ];
+        
+        if (context) {
+            if (context.combo !== undefined) {
+                checks.push({ type: AchievementType.COMBO_3, condition: context.combo >= 3 });
+                checks.push({ type: AchievementType.COMBO_5, condition: context.combo >= 5 });
+                checks.push({ type: AchievementType.COMBO_8, condition: context.combo >= 8 });
+            }
+            if (context.stars !== undefined) {
+                checks.push({ type: AchievementType.PERFECT_LEVEL, condition: context.stars === 3 });
+            }
+            if (context.movesPercent !== undefined) {
+                checks.push({ type: AchievementType.SPEED_RUNNER, condition: context.movesPercent > 0.5 });
+            }
+            if (context.levelId !== undefined) {
+                checks.push({ type: AchievementType.HARDCORE, condition: context.levelId === 10 && context.isWin === true });
+            }
+        }
+        
+        for (const check of checks) {
+            if (check.condition && !pp.achievements[check.type]) {
+                const result = this.unlockAchievement(check.type);
+                if (result) {
+                    newlyUnlocked.push(result);
+                }
+            }
+        }
+        
+        return newlyUnlocked;
+    }
+    
+    getAllAchievements() {
+        const achievements = [];
+        for (const [type, config] of Object.entries(AchievementConfig)) {
+            const unlockData = this.playerProgress.achievements[type];
+            achievements.push({
+                type,
+                name: config.name,
+                description: config.description,
+                icon: config.icon,
+                tier: config.tier,
+                isUnlocked: !!unlockData,
+                unlockedAt: unlockData ? unlockData.unlockedAt : null
+            });
+        }
+        return achievements;
+    }
+    
+    getAchievementStats() {
+        const total = Object.keys(AchievementConfig).length;
+        const unlocked = Object.keys(this.playerProgress.achievements).length;
+        return { total, unlocked };
     }
     
     // 开始关卡
@@ -628,6 +740,9 @@ class GameEngine {
     async processMatches(matches) {
         this.combo++;
         
+        // 检查连击成就
+        this.checkAchievements({ combo: this.combo });
+        
         // 计算分数
         let matchScore = 0;
         const removedBlockTypes = {};
@@ -834,6 +949,7 @@ class GameEngine {
             const pointsMap = { 1: RewardConfig.LEVEL_POINTS.ONE_STAR, 2: RewardConfig.LEVEL_POINTS.TWO_STAR, 3: RewardConfig.LEVEL_POINTS.THREE_STAR };
             earnedPoints = pointsMap[stars] - (pointsMap[prevStars] || 0);
             this.playerProgress.points = (this.playerProgress.points || 0) + earnedPoints;
+            this.playerProgress.totalPointsEarned = (this.playerProgress.totalPointsEarned || 0) + earnedPoints;
             
             // 检查皮肤解锁（3星时）
             if (stars === 3) {
@@ -850,6 +966,14 @@ class GameEngine {
             stars,
             earnedPoints,
             unlockedSkins
+        });
+        
+        // 检查成就
+        this.checkAchievements({
+            stars,
+            movesPercent,
+            levelId: this.currentLevel,
+            isWin: true
         });
         
         // 显示结果
@@ -908,11 +1032,14 @@ class GameEngine {
         if (this.status !== GameStatus.PLAYING) return;
         
         this.items[ItemType.QUANTUM_SHUFFLE]--;
+        this.playerProgress.totalItemsUsed = (this.playerProgress.totalItemsUsed || 0) + 1;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
         
         boardManager.shuffleBoard();
         uiManager.showToast('棋盘已重排！', 'success');
+        this.checkAchievements();
+        this.saveProgress();
     }
     
     // 使用道具：超导锤
@@ -937,6 +1064,7 @@ class GameEngine {
         }
         
         this.items[ItemType.SUPER_HAMMER]--;
+        this.playerProgress.totalItemsUsed = (this.playerProgress.totalItemsUsed || 0) + 1;
         this.activeItem = null;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
@@ -961,6 +1089,8 @@ class GameEngine {
         }
         
         uiManager.showToast('已使用超导锤！', 'success');
+        this.checkAchievements();
+        this.saveProgress();
     }
     
     // 使用道具：强制交换
@@ -988,6 +1118,7 @@ class GameEngine {
         }
         
         this.items[ItemType.FORCE_SWAP]--;
+        this.playerProgress.totalItemsUsed = (this.playerProgress.totalItemsUsed || 0) + 1;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
         
@@ -1002,6 +1133,8 @@ class GameEngine {
         
         this.status = GameStatus.PLAYING;
         uiManager.showToast('已使用强制交换！', 'success');
+        this.checkAchievements();
+        this.saveProgress();
     }
     
     // 每步结束后藤蔓扩散
