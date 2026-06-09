@@ -37,7 +37,9 @@ class GameEngine {
             unlockedSkins: [SkinType.DEFAULT],
             lastLoginDate: null,
             loginStreak: 0,
-            dailyRewardClaimed: false
+            dailyRewardClaimed: false,
+            achievements: {},     // { achievementId: { unlocked: boolean, unlockedAt: timestamp } }
+            totalItemsUsed: 0     // 累计使用道具次数
         };
         
         // 当前选中的道具
@@ -102,7 +104,9 @@ class GameEngine {
                     unlockedSkins: data.unlockedSkins || [SkinType.DEFAULT],
                     lastLoginDate: data.lastLoginDate || null,
                     loginStreak: data.loginStreak || 0,
-                    dailyRewardClaimed: data.dailyRewardClaimed || false
+                    dailyRewardClaimed: data.dailyRewardClaimed || false,
+                    achievements: data.achievements || {},
+                    totalItemsUsed: data.totalItemsUsed || 0
                 };
                 
                 // 同步道具到当前游戏
@@ -148,6 +152,9 @@ class GameEngine {
             this.playerProgress.lastLoginDate = today;
             this.playerProgress.dailyRewardClaimed = false;
             this.saveProgress();
+            
+            // 检查登录成就
+            this.checkAchievements('login_streak', { streak: this.playerProgress.loginStreak });
         }
     }
     
@@ -325,6 +332,263 @@ class GameEngine {
         }
         
         return unlockedNew;
+    }
+    
+    // 解锁成就
+    unlockAchievement(achievementId) {
+        const achievement = AchievementConfig[achievementId];
+        if (!achievement) return null;
+        
+        const existing = this.playerProgress.achievements[achievementId];
+        if (existing && existing.unlocked) return null;
+        
+        const achievementData = {
+            unlocked: true,
+            unlockedAt: Date.now()
+        };
+        
+        this.playerProgress.achievements[achievementId] = achievementData;
+        
+        // 奖励积分
+        this.playerProgress.points += achievement.points;
+        
+        this.saveProgress();
+        
+        eventBus.emit(GameEvents.ACHIEVEMENT_UNLOCK, {
+            id: achievementId,
+            ...achievement,
+            ...achievementData
+        });
+        
+        eventBus.emit(GameEvents.ACHIEVEMENT_UPDATE, this.playerProgress.achievements);
+        
+        return {
+            id: achievementId,
+            ...achievement,
+            ...achievementData
+        };
+    }
+    
+    // 检查成就是否已解锁
+    isAchievementUnlocked(achievementId) {
+        const achievementsData = this.playerProgress.achievements || {};
+        const achievement = achievementsData[achievementId];
+        return achievement && achievement.unlocked === true;
+    }
+    
+    // 获取所有成就及状态
+    getAllAchievements() {
+        const achievements = [];
+        const achievementsData = this.playerProgress.achievements || {};
+        
+        for (const [id, config] of Object.entries(AchievementConfig)) {
+            const progress = achievementsData[id] || { unlocked: false, unlockedAt: null };
+            achievements.push({
+                id,
+                name: config.name,
+                description: config.description,
+                icon: config.icon,
+                rarity: config.rarity,
+                points: config.points,
+                unlocked: progress.unlocked || false,
+                unlockedAt: progress.unlockedAt || null
+            });
+        }
+        return achievements;
+    }
+    
+    // 获取已解锁成就数量
+    getUnlockedAchievementsCount() {
+        let count = 0;
+        const achievementsData = this.playerProgress.achievements || {};
+        for (const achievement of Object.values(achievementsData)) {
+            if (achievement && achievement.unlocked) count++;
+        }
+        return count;
+    }
+    
+    // 检查并解锁成就
+    checkAchievements(eventType, data) {
+        const unlocked = [];
+        
+        switch (eventType) {
+            case 'level_complete':
+                unlocked.push(...this.checkLevelAchievements(data));
+                break;
+            case 'combo':
+                unlocked.push(...this.checkComboAchievements(data));
+                break;
+            case 'score':
+                unlocked.push(...this.checkScoreAchievements(data));
+                break;
+            case 'login_streak':
+                unlocked.push(...this.checkLoginAchievements(data));
+                break;
+            case 'magic_core':
+                unlocked.push(...this.checkMagicCoreAchievements(data));
+                break;
+            case 'item_use':
+                unlocked.push(...this.checkItemUseAchievements(data));
+                break;
+            case 'skin_unlock':
+                unlocked.push(...this.checkSkinAchievements(data));
+                break;
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查关卡相关成就
+    checkLevelAchievements(data) {
+        const unlocked = [];
+        const { levelId, stars } = data;
+        
+        // 首次通关
+        if (Object.keys(this.playerProgress.completedLevels).length >= 1) {
+            if (!this.isAchievementUnlocked(AchievementType.FIRST_WIN)) {
+                const achievement = this.unlockAchievement(AchievementType.FIRST_WIN);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        // 通关第5关
+        if (levelId >= 5) {
+            if (!this.isAchievementUnlocked(AchievementType.LEVEL_5_COMPLETE)) {
+                const achievement = this.unlockAchievement(AchievementType.LEVEL_5_COMPLETE);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        // 通关所有关卡
+        const totalLevels = LevelsData.length;
+        const completedCount = Object.keys(this.playerProgress.completedLevels).length;
+        if (completedCount >= totalLevels) {
+            if (!this.isAchievementUnlocked(AchievementType.ALL_LEVELS_COMPLETE)) {
+                const achievement = this.unlockAchievement(AchievementType.ALL_LEVELS_COMPLETE);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        // 所有关卡3星
+        let allThreeStars = true;
+        for (let i = 1; i <= totalLevels; i++) {
+            const levelStars = this.playerProgress.completedLevels[i] || 0;
+            if (levelStars < 3) {
+                allThreeStars = false;
+                break;
+            }
+        }
+        if (allThreeStars && totalLevels > 0) {
+            if (!this.isAchievementUnlocked(AchievementType.ALL_THREE_STARS)) {
+                const achievement = this.unlockAchievement(AchievementType.ALL_THREE_STARS);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查连击相关成就
+    checkComboAchievements(data) {
+        const unlocked = [];
+        const { combo } = data;
+        
+        if (combo >= 5) {
+            if (!this.isAchievementUnlocked(AchievementType.COMBO_5)) {
+                const achievement = this.unlockAchievement(AchievementType.COMBO_5);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        if (combo >= 10) {
+            if (!this.isAchievementUnlocked(AchievementType.COMBO_10)) {
+                const achievement = this.unlockAchievement(AchievementType.COMBO_10);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查分数相关成就
+    checkScoreAchievements(data) {
+        const unlocked = [];
+        const { score } = data;
+        
+        if (score >= 10000) {
+            if (!this.isAchievementUnlocked(AchievementType.SCORE_10000)) {
+                const achievement = this.unlockAchievement(AchievementType.SCORE_10000);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        if (score >= 50000) {
+            if (!this.isAchievementUnlocked(AchievementType.SCORE_50000)) {
+                const achievement = this.unlockAchievement(AchievementType.SCORE_50000);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查登录相关成就
+    checkLoginAchievements(data) {
+        const unlocked = [];
+        const { streak } = data;
+        
+        if (streak >= 7) {
+            if (!this.isAchievementUnlocked(AchievementType.DAILY_STREAK_7)) {
+                const achievement = this.unlockAchievement(AchievementType.DAILY_STREAK_7);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查魔力核心相关成就
+    checkMagicCoreAchievements(data) {
+        const unlocked = [];
+        
+        if (!this.isAchievementUnlocked(AchievementType.MAGIC_CORE_USE)) {
+            const achievement = this.unlockAchievement(AchievementType.MAGIC_CORE_USE);
+            if (achievement) unlocked.push(achievement);
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查道具使用相关成就
+    checkItemUseAchievements(data) {
+        const unlocked = [];
+        
+        this.playerProgress.totalItemsUsed = (this.playerProgress.totalItemsUsed || 0) + 1;
+        
+        if (this.playerProgress.totalItemsUsed >= 50) {
+            if (!this.isAchievementUnlocked(AchievementType.ITEM_USE_50)) {
+                const achievement = this.unlockAchievement(AchievementType.ITEM_USE_50);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
+    }
+    
+    // 检查皮肤相关成就
+    checkSkinAchievements(data) {
+        const unlocked = [];
+        const totalSkins = Object.keys(SkinConfig).length;
+        const unlockedCount = this.playerProgress.unlockedSkins.length;
+        
+        if (unlockedCount >= totalSkins) {
+            if (!this.isAchievementUnlocked(AchievementType.SKIN_COLLECTOR)) {
+                const achievement = this.unlockAchievement(AchievementType.SKIN_COLLECTOR);
+                if (achievement) unlocked.push(achievement);
+            }
+        }
+        
+        return unlocked;
     }
     
     // 开始关卡
@@ -586,6 +850,11 @@ class GameEngine {
         const hasSpecialCombo = block1.special !== SpecialType.NONE && block2.special !== SpecialType.NONE;
         
         if (hasSpecialCombo) {
+            // 检查魔力核心成就
+            if (block1.special === SpecialType.MAGIC_CORE || block2.special === SpecialType.MAGIC_CORE) {
+                this.checkAchievements('magic_core', {});
+            }
+            
             // 触发组合特效
             const affected = await boardManager.triggerCombinedSpecial(block1, block2);
             if (affected.length > 0) {
@@ -663,6 +932,9 @@ class GameEngine {
                 this.canvas.height / 2,
                 this.combo
             );
+            
+            // 检查连击成就
+            this.checkAchievements('combo', { combo: this.combo });
         }
         
         // 显示分数弹出
@@ -681,6 +953,11 @@ class GameEngine {
             for (const pos of match.blocks) {
                 const block = boardManager.grid[pos.row][pos.col];
                 if (block && block.special !== SpecialType.NONE) {
+                    // 检查魔力核心成就
+                    if (block.special === SpecialType.MAGIC_CORE) {
+                        this.checkAchievements('magic_core', {});
+                    }
+                    
                     const affected = await boardManager.triggerSpecial(pos.row, pos.col);
                     if (affected.length > 0) {
                         await this.processMatches([{ blocks: affected, direction: 'special' }]);
@@ -843,13 +1120,30 @@ class GameEngine {
             this.saveProgress();
         }
         
+        // 检查成就
+        const unlockedAchievements = this.checkAchievements('level_complete', {
+            levelId: this.currentLevel,
+            stars
+        });
+        
+        // 检查皮肤解锁成就
+        if (unlockedSkins.length > 0) {
+            const skinAchievements = this.checkAchievements('skin_unlock', {});
+            unlockedAchievements.push(...skinAchievements);
+        }
+        
+        // 检查分数成就
+        const scoreAchievements = this.checkAchievements('score', { score: this.score });
+        unlockedAchievements.push(...scoreAchievements);
+        
         // 发布事件
         eventBus.emit(GameEvents.LEVEL_COMPLETE, {
             levelId: this.currentLevel,
             score: this.score,
             stars,
             earnedPoints,
-            unlockedSkins
+            unlockedSkins,
+            unlockedAchievements
         });
         
         // 显示结果
@@ -911,6 +1205,9 @@ class GameEngine {
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
         
+        // 检查道具使用成就
+        this.checkAchievements('item_use', {});
+        
         boardManager.shuffleBoard();
         uiManager.showToast('棋盘已重排！', 'success');
     }
@@ -940,6 +1237,9 @@ class GameEngine {
         this.activeItem = null;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        
+        // 检查道具使用成就
+        this.checkAchievements('item_use', {});
         
         // 消除方块或障碍
         if (block.obstacle) {
@@ -990,6 +1290,9 @@ class GameEngine {
         this.items[ItemType.FORCE_SWAP]--;
         audioManager.playItemUse();
         uiManager.updateItemUI(this);
+        
+        // 检查道具使用成就
+        this.checkAchievements('item_use', {});
         
         this.status = GameStatus.ANIMATING;
         await boardManager.swap(pos1, pos2);

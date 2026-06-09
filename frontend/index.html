@@ -40,6 +40,7 @@
             <div class="menu-buttons">
                 <button id="btn-start" class="cyber-btn cyber-btn-primary">开始游戏</button>
                 <button id="btn-daily-reward" class="cyber-btn cyber-btn-reward">每日奖励</button>
+                <button id="btn-achievements" class="cyber-btn cyber-btn-secondary">成就徽章</button>
                 <button id="btn-shop" class="cyber-btn cyber-btn-secondary">积分商店</button>
                 <button id="btn-skin" class="cyber-btn cyber-btn-secondary">皮肤更换</button>
                 <button id="btn-settings" class="cyber-btn cyber-btn-secondary">音效设置</button>
@@ -189,6 +190,19 @@
             <button class="modal-close-btn" onclick="uiManager.hideSkinModal()">×</button>
         </div>
     </div>
+    
+    <!-- 成就弹窗 -->
+    <div id="achievement-modal" class="modal-overlay">
+        <div class="modal modal-large">
+            <h2 class="modal-title">成就徽章</h2>
+            <div class="achievement-stats"></div>
+            <div class="achievement-content"></div>
+            <button class="modal-close-btn" onclick="uiManager.hideAchievementModal()">×</button>
+        </div>
+    </div>
+    
+    <!-- 成就解锁提示容器 -->
+    <div id="achievement-toast-container" class="achievement-toast-container"></div>
     
     <!-- 确认弹窗 -->
     <div id="confirm-modal" class="modal-overlay">
